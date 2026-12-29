@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+
+# SwiftPM & Build Artifacts
+.build/
+build/
+.swiftpm/
+DerivedData/
+
+# Xcode / Editor
+*.xcodeproj
+*.xcworkspace
+*.xcuserdata
+.vscode/
+
+# Local keys & databases
+keys.json
+*.key
+*.db
+*.db-wal
+*.db-shm
