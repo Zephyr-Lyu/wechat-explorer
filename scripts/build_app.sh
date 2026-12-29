@@ -4,10 +4,31 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
-echo "==> Building WeChatExplorer (release)..."
-swift build -c release
+UNIVERSAL=0
+for arg in "$@"; do
+    case "$arg" in
+        --universal)
+            UNIVERSAL=1
+            ;;
+        *)
+            echo "Usage: $0 [--universal]" >&2
+            exit 1
+            ;;
+    esac
+done
 
-BUILD_BIN="$(swift build -c release --show-bin-path)/WeChatExplorerApp"
+BUILD_FLAGS=(-c release)
+if [[ "$UNIVERSAL" -eq 1 ]]; then
+    BUILD_FLAGS+=(--arch arm64 --arch x86_64)
+    echo "==> Building WeChatExplorer (release, universal arm64 + x86_64)..."
+else
+    echo "==> Building WeChatExplorer (release)..."
+fi
+
+swift build "${BUILD_FLAGS[@]}"
+
+BIN_DIR="$(swift build "${BUILD_FLAGS[@]}" --show-bin-path)"
+BUILD_BIN="$BIN_DIR/WeChatExplorerApp"
 if [[ ! -f "$BUILD_BIN" ]]; then
     echo "Error: binary not found at $BUILD_BIN" >&2
     exit 1
@@ -32,13 +53,12 @@ echo "$OTOOL_OUT"
 
 if echo "$OTOOL_OUT" | grep -q "SQLCipher.framework"; then
     echo "==> Embedding SQLCipher.framework..."
-    BIN_DIR="$(swift build -c release --show-bin-path)"
     SQLCIPHER_FW="$(find "$BIN_DIR" "$ROOT_DIR/.build" -name "SQLCipher.framework" -type d 2>/dev/null | grep -i "macos" | head -n 1 || true)"
     if [[ -z "$SQLCIPHER_FW" ]]; then
         SQLCIPHER_FW="$(find "$ROOT_DIR/.build" -name "SQLCipher.framework" -type d 2>/dev/null | head -n 1 || true)"
     fi
     if [[ -n "$SQLCIPHER_FW" ]]; then
-        cp -R "$SQLCIPHER_FW" "$FRAMEWORKS_DIR/"
+        ditto "$SQLCIPHER_FW" "$FRAMEWORKS_DIR/SQLCipher.framework"
         codesign --force --deep --sign - "$FRAMEWORKS_DIR/SQLCipher.framework"
         install_name_tool -add_rpath "@executable_path/../Frameworks" "$MACOS_DIR/WeChatExplorer" 2>/dev/null || true
     else

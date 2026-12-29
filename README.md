@@ -2,6 +2,22 @@
 
 简洁克制的原生 macOS（Swift 6 + SwiftUI）微信 4.x 聊天记录浏览、导出与只读 MCP 工具。
 
+## 界面预览
+
+| 会话浏览与图片解码 | 导出面板 |
+| --- | --- |
+| ![会话浏览界面](docs/screenshots/chat-view.jpg) | ![导出面板](docs/screenshots/export-sheet.jpg) |
+
+## 下载与安装
+
+前往 [Releases](https://github.com/Zephyr-Lyu/wechat-explorer/releases) 下载最新 Universal macOS（`arm64` + `x86_64`）压缩包，解压后将 `WeChatExplorer.app` 拖入 `/Applications`。
+
+因安装包使用 ad-hoc 签名，首次打开若被 macOS Gatekeeper 拦截，可执行：
+
+```bash
+xattr -cr /Applications/WeChatExplorer.app
+```
+
 ## 核心特性
 
 - **零明文落盘**：通过 APFS `clonefile` 创建微信加密数据库的零拷贝快照，运行时由 SQLCipher 4 实时解密读取，不在磁盘保存明文数据库。
@@ -25,7 +41,12 @@
 ## 构建与运行
 
 ```bash
+# 仅构建当前架构
 ./scripts/build_app.sh
+
+# 构建 Universal（arm64 + x86_64）发行包
+./scripts/build_app.sh --universal
+
 open build/WeChatExplorer.app
 ```
 
